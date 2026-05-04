@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceInk — Fully Local Voice-to-Text for Windows</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Space Grotesk', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::selection { background: rgba(132,204,22,0.3); color: #d9f99d; }
+    body { font-family: 'Inter', sans-serif; background: #0a0a0a; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up { animation: fadeInUp 0.8s cubic-bezier(0.16,1,0.3,1) forwards; opacity: 0; }
+    .delay-100 { animation-delay: 100ms; }
+    .delay-200 { animation-delay: 200ms; }
+    .delay-300 { animation-delay: 300ms; }
+    .delay-400 { animation-delay: 400ms; }
+    .delay-500 { animation-delay: 500ms; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer-text {
+      background: linear-gradient(90deg, #d9f99d, #dcfce7, #d9f99d, #bbf7d0, #d9f99d);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shimmer 3s infinite;
+    }
+
+    @keyframes gridScroll {
+      from { background-position: 0 0; }
+      to { background-position: 0 4rem; }
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+    .pulse-ring { animation: pulse-ring 1.5s cubic-bezier(0,0,0.2,1) infinite; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .float { animation: float 3s ease-in-out infinite; }
+
+    @keyframes waveform {
+      0%, 100% { height: 8px; }
+      50% { height: 32px; }
+    }
+    .wave-bar { animation: waveform 0.8s ease-in-out infinite; }
+
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow { animation: spin-slow 2s linear infinite; }
+
+    .tron-grid {
+      background-image:
+        linear-gradient(rgba(163,230,53,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(163,230,53,0.06) 1px, transparent 1px);
+      background-size: 4rem 4rem;
+      animation: gridScroll 4s linear infinite;
+    }
+
+    .scanline {
+      background: linear-gradient(to bottom,
+        rgba(255,255,255,0), rgba(255,255,255,0) 50%,
+        rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+      background-size: 100% 4px;
+      opacity: 0.15;
+      mix-blend-mode: overlay;
+    }
+
+    .card-glow:hover {
+      box-shadow: 0 0 30px rgba(163,230,53,0.08), 0 25px 50px -12px rgba(0,0,0,0.4);
+    }
+
+    .text-gradient {
+      background: linear-gradient(to right, #d9f99d, #dcfce7, #bbf7d0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @keyframes marquee-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track { animation: marquee-scroll 30s linear infinite; }
+    .marquee-track:hover { animation-play-state: paused; }
+
+    .pipeline-line {
+      background: linear-gradient(to right, rgba(163,230,53,0.1), rgba(163,230,53,0.6), rgba(163,230,53,0.1));
+    }
+
+    @keyframes typing-cursor {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .typing-cursor { animation: typing-cursor 1s step-end infinite; }
+
+    .iconify { stroke-width: 1.5 !important; }
+
+    .privacy-card {
+      background: linear-gradient(135deg, rgba(163,230,53,0.05), rgba(10,10,10,0.9));
+    }
+  </style>
+</head>
+<body class="text-neutral-200 font-body antialiased overflow-x-hidden">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <nav class="fixed top-0 left-0 right-0 z-50 h-16 flex items-center px-6 backdrop-blur-md bg-neutral-950/80 border-b border-white/5">
+    <div class="max-w-7xl mx-auto w-full flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-lime-400/10 flex items-center justify-center border border-lime-400/20 group-hover:bg-lime-400/20 transition-colors">
+          <span class="iconify text-lime-400 text-lg" data-icon="lucide:mic"></span>
+        </div>
+        <span class="font-heading font-semibold text-lg tracking-tight">VoiceInk</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-neutral-400">
+        <a href="#how-it-works" class="hover:text-lime-400 transition-colors duration-150">How It Works</a>
+        <a href="#features" class="hover:text-lime-400 transition-colors duration-150">Features</a>
+        <a href="#privacy" class="hover:text-lime-400 transition-colors duration-150">Privacy</a>
+        <a href="#models" class="hover:text-lime-400 transition-colors duration-150">Models</a>
+        <a href="#roadmap" class="hover:text-lime-400 transition-colors duration-150">Roadmap</a>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="https://github.com" target="_blank" class="hidden sm:flex items-center gap-2 text-sm text-neutral-400 hover:text-lime-400 transition-colors duration-150">
+          <span class="iconify text-base" data-icon="lucide:github"></span>
+          GitHub
+        </a>
+        <a href="#download" class="inline-flex items-center gap-2 px-4 py-2 bg-neutral-100 text-neutral-900 rounded-lg text-sm font-medium hover:shadow-[0_0_20px_rgba(255,255,255,0.15)] transition-all duration-300">
+          <span class="iconify text-sm" data-icon="lucide:download"></span>
+          Download
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
+    <!-- Background effects -->
+    <div class="absolute inset-0 tron-grid opacity-40"></div>
+    <div class="absolute top-1/4 left-1/4 w-[800px] h-[500px] bg-lime-900/20 rounded-full blur-[120px] mix-blend-screen"></div>
+    <div class="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-green-900/10 rounded-full blur-[100px] mix-blend-screen"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0a0a0a]"></div>
+    <!-- Textures -->
+    <div class="absolute inset-0 scanline pointer-events-none"></div>
+    <svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+      <filter id="noise"><feTurbulence baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/></filter>
+      <rect width="100%" height="100%" filter="url(#noise)" opacity="0.04"/>
+    </svg>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-6 text-center">
+      <!-- Badge -->
+      <div class="animate-fade-in-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-lime-400/20 bg-lime-400/5 backdrop-blur-sm mb-8">
+        <span class="w-2 h-2 rounded-full bg-lime-400 relative">
+          <span class="absolute inset-0 rounded-full bg-lime-400 pulse-ring"></span>
+        </span>
+        <span class="text-xs font-medium text-lime-400 tracking-wide">100% LOCAL • NO CLOUD • NO TELEMETRY</span>
+      </div>
+
+      <!-- Headline -->
+      <h1 class="animate-fade-in-up delay-100 font-heading font-medium text-4xl sm:text-6xl md:text-7xl leading-[1.1] tracking-tighter mb-6">
+        Your voice,<br>
+        <span class="shimmer-text">your machine,</span><br>
+        your text.
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="animate-fade-in-up delay-200 text-neutral-400 text-base sm:text-lg max-w-2xl mx-auto mb-4 leading-relaxed">
+        VoiceInk transcribes your speech locally on your Windows PC. Hold a hotkey, speak, release — your words appear in any app. No internet, no cloud, no compromises.
+      </p>
+      <p class="animate-fade-in-up delay-300 text-neutral-500 text-sm mb-10">
+        Inspired by WisprType • Built for Windows • Open Source (MIT)
+      </p>
+
+      <!-- CTA Buttons -->
+      <div class="animate-fade-in-up delay-400 flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+        <a href="#download" class="group inline-flex items-center gap-2 px-7 py-3.5 bg-neutral-100 text-neutral-900 rounded-xl text-sm font-medium hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] transition-all duration-300">
+          <span class="iconify text-lg" data-icon="lucide:download"></span>
+          Download for Windows
+          <span class="iconify text-sm group-hover:translate-x-1 transition-transform" data-icon="lucide:arrow-right"></span>
+        </a>
+        <a href="#how-it-works" class="inline-flex items-center gap-2 px-7 py-3.5 border border-white/10 rounded-xl text-sm font-medium text-neutral-300 hover:border-lime-400/30 hover:text-lime-400 transition-all duration-300">
+          <span class="iconify text-lg" data-icon="lucide:play-circle"></span>
+          See How It Works
+        </a>
+      </div>
+
+      <!-- Waveform Visualizer -->
+      <div class="animate-fade-in-up delay-500 flex items-center justify-center gap-1 mb-8">
+        <span class="text-neutral-600 text-xs font-mono mr-3">LISTENING</span>
+        <div class="flex items-end gap-[3px] h-8" id="waveform">
+          <!-- Bars generated by JS -->
+        </div>
+        <span class="text-lime-400 text-xs font-mono ml-3">READY</span>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-neutral-500">
+        <div class="flex items-center gap-2">
+          <span class="iconify text-lime-400/60" data-icon="lucide:languages"></span>
+          99+ Languages
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="iconify text-lime-400/60" data-icon="lucide:cpu"></span>
+          CPU + CUDA GPU
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="iconify text-lime-400/60" data-icon="lucide:shield-check"></span>
+          Zero Data Leaves PC
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="iconify text-lime-400/60" data-icon="lucide:scale"></span>
+          MIT License
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom gradient fade -->
+    <div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#0a0a0a] to-transparent"></div>
+  </section>
+
+  <!-- ==================== HOW IT WORKS ==================== -->
+  <section id="how-it-works" class="relative py-24 sm:py-32">
+    <div class="max-w-7xl mx-auto px-6">
+      <!-- Section Header -->
+      <div class="text-center mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:workflow"></span>
+          Pipeline
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          Hold. Speak. <span class="text-gradient">Done.</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          From hotkey press to text in your app — the entire pipeline runs on your machine in under a second.
+        </p>
+      </div>
+
+      <!-- Pipeline Steps -->
+      <div class="relative">
+        <!-- Connecting line (desktop) -->
+        <div class="hidden lg:block absolute top-1/2 left-0 right-0 h-px pipeline-line -translate-y-1/2"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Step 1 -->
+          <div class="relative group">
+            <div class="relative p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+              <div class="w-10 h-10 rounded-xl bg-lime-400/10 flex items-center justify-center mb-4 group-hover:bg-lime-400/20 transition-colors">
+                <span class="text-lime-400 font-heading font-semibold text-sm">01</span>
+              </div>
+              <h3 class="font-heading text-lg font-semibold mb-2">Hold Hotkey</h3>
+              <p class="text-sm text-neutral-400 leading-relaxed">Press and hold your configured hotkey (default: Right Ctrl). Recording starts instantly from your default mic.</p>
+              <div class="mt-4 flex items-center gap-2 text-xs text-neutral-500">
+                <span class="iconify text-lime-400/50" data-icon="lucide:keyboard"></span>
+                Push-to-talk
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="relative group">
+            <div class="relative p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+              <div class="w-10 h-10 rounded-xl bg-lime-400/10 flex items-center justify-center mb-4 group-hover:bg-lime-400/20 transition-colors">
+                <span class="text-lime-400 font-heading font-semibold text-sm">02</span>
+              </div>
+              <h3 class="font-heading text-lg font-semibold mb-2">Speak Naturally</h3>
+              <p class="text-sm text-neutral-400 leading-relaxed">Talk in any of 99+ languages. Auto-detection handles the rest. Audio stays in memory — never written to disk.</p>
+              <div class="mt-4 flex items-center gap-2 text-xs text-neutral-500">
+                <span class="iconify text-lime-400/50" data-icon="lucide:mic"></span>
+                16kHz mono PCM
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="relative group">
+            <div class="relative p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+              <div class="w-10 h-10 rounded-xl bg-lime-400/10 flex items-center justify-center mb-4 group-hover:bg-lime-400/20 transition-colors">
+                <span class="text-lime-400 font-heading font-semibold text-sm">03</span>
+              </div>
+              <h3 class="font-heading text-lg font-semibold mb-2">Transcribe Locally</h3>
+              <p class="text-sm text-neutral-400 leading-relaxed">faster-whisper runs entirely on your GPU or CPU. No data sent anywhere. ~0.3s on CUDA, ~2-5s on CPU.</p>
+              <div class="mt-4 flex items-center gap-2 text-xs text-neutral-500">
+                <span class="iconify text-lime-400/50" data-icon="lucide:cpu"></span>
+                CUDA or CPU
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="relative group">
+            <div class="relative p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+              <div class="w-10 h-10 rounded-xl bg-lime-400/10 flex items-center justify-center mb-4 group-hover:bg-lime-400/20 transition-colors">
+                <span class="text-lime-400 font-heading font-semibold text-sm">04</span>
+              </div>
+              <h3 class="font-heading text-lg font-semibold mb-2">Text Appears</h3>
+              <p class="text-sm text-neutral-400 leading-relaxed">Transcribed text is injected into whatever app you're using — Word, Slack, VS Code, browsers, anywhere with a cursor.</p>
+              <div class="mt-4 flex items-center gap-2 text-xs text-neutral-500">
+                <span class="iconify text-lime-400/50" data-icon="lucide:type"></span>
+                Win32 SendInput
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Demo Area -->
+      <div class="mt-16 relative p-1 rounded-2xl bg-gradient-to-br from-lime-400/20 to-transparent max-w-3xl mx-auto">
+        <div class="rounded-[14px] bg-neutral-900/90 backdrop-blur-xl p-6 sm:p-8">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+            <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+            <span class="ml-2 text-xs text-neutral-600 font-mono">voiceink.exe</span>
+          </div>
+          <div class="font-mono text-sm text-neutral-300 space-y-2" id="demo-terminal">
+            <div class="flex items-center gap-2">
+              <span class="text-lime-400">⟩</span> Hotkey pressed — recording started
+              <span class="inline-flex items-end gap-[2px] h-4 ml-2">
+                <span class="w-[3px] bg-lime-400 rounded-full wave-bar" style="animation-delay:0ms; height:8px"></span>
+                <span class="w-[3px] bg-lime-400 rounded-full wave-bar" style="animation-delay:150ms; height:8px"></span>
+                <span class="w-[3px] bg-lime-400 rounded-full wave-bar" style="animation-delay:300ms; height:8px"></span>
+                <span class="w-[3px] bg-lime-400 rounded-full wave-bar" style="animation-delay:450ms; height:8px"></span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-neutral-500">
+              <span class="text-lime-400">⟩</span> Hotkey released — recording stopped (2.4s)
+            </div>
+            <div class="flex items-center gap-2 text-neutral-500">
+              <span class="text-yellow-400">⟳</span> Transcribing with faster-whisper (small, CUDA)...
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-green-400">✓</span> Transcription complete (0.3s)
+            </div>
+            <div class="mt-3 p-3 rounded-lg bg-neutral-800/60 border border-white/5 text-neutral-200">
+              "Hey team, I've pushed the latest changes to the PyTorch branch. Can someone review the transformer module before we merge?"
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-green-400">✓</span> Text injected into VS Code
+              <span class="typing-cursor text-lime-400">▎</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FEATURES ==================== -->
+  <section id="features" class="relative py-24 sm:py-32 overflow-hidden">
+    <!-- Background -->
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0a0a0a] via-neutral-950 to-[#0a0a0a]"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-6">
+      <!-- Section Header -->
+      <div class="text-center mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:sparkles"></span>
+          Features
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          Everything you need,<br><span class="text-gradient">nothing you don't</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          Every feature is designed for speed, privacy, and reliability. No bloat, no subscriptions, no cloud dependency.
+        </p>
+      </div>
+
+      <!-- Feature Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Smart Typing -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:wand-2"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">Smart Typing</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">Automatically removes filler words (um, uh, like), fixes self-corrections, adds punctuation, and capitalizes sentences.</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Filler Removal</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Auto Punctuation</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Offline</span>
+          </div>
+        </div>
+
+        <!-- Custom Dictionary -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:book-open"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">Custom Dictionary</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">Add names, technical terms, medical vocabulary, and brand names. Injected into Whisper's prompt for better accuracy.</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Names</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Technical</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Medical</span>
+          </div>
+        </div>
+
+        <!-- Global Hotkey -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:keyboard"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">Global Hotkey</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">System-wide push-to-talk works in any app. Configurable — Right Ctrl, Right Alt, CapsLock, F13, or custom combos.</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Push-to-talk</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Customizable</span>
+          </div>
+        </div>
+
+        <!-- Any App -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:app-window"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">Works Everywhere</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">Text appears in any app with a text cursor — Word, Outlook, VS Code, Slack, Discord, Chrome, Notion, and more.</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Win32 API</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Clipboard Fallback</span>
+          </div>
+        </div>
+
+        <!-- System Tray -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:tray"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">System Tray App</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">Lives quietly in your taskbar. Icon changes color to show state — idle (gray), recording (red), processing (yellow), done (green).</p>
+          <div class="flex items-center gap-3 mt-2">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-neutral-500"></span><span class="text-[10px] text-neutral-500">Idle</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500"></span><span class="text-[10px] text-neutral-500">Rec</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-yellow-500"></span><span class="text-[10px] text-neutral-500">Proc</span></div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-green-500"></span><span class="text-[10px] text-neutral-500">Done</span></div>
+          </div>
+        </div>
+
+        <!-- Transcription History -->
+        <div class="group p-6 rounded-2xl border border-white/5 bg-neutral-800/30 backdrop-blur-xl card-glow transition-all duration-500 hover:border-lime-400/20">
+          <div class="w-12 h-12 rounded-xl bg-lime-400/10 flex items-center justify-center mb-5 group-hover:bg-lime-400/20 transition-colors">
+            <span class="iconify text-2xl text-lime-400" data-icon="lucide:history"></span>
+          </div>
+          <h3 class="font-heading text-lg font-semibold mb-2">History & Search</h3>
+          <p class="text-sm text-neutral-400 leading-relaxed mb-4">Every transcription saved locally in SQLite. Search, copy, delete, or export as TXT/CSV. Never leaves your device.</p>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">SQLite</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Export</span>
+            <span class="px-2 py-1 rounded-md bg-neutral-700/50 text-[10px] text-neutral-400">Search</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== COMPATIBILITY MARQUEE ==================== -->
+  <section class="py-12 border-y border-white/5 overflow-hidden bg-neutral-950/50">
+    <p class="text-center text-xs text-neutral-600 mb-6 tracking-widest uppercase">Works in any app with a text cursor</p>
+    <div class="relative" style="mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);">
+      <div class="flex marquee-track" style="width: max-content;">
+        <!-- Set 1 -->
+        <div class="flex items-center gap-10 px-5">
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:file-text"></span>Microsoft Word</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:mail"></span>Outlook</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:code-2"></span>VS Code</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:chrome"></span>Chrome</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:message-circle"></span>Slack</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:gamepad-2"></span>Discord</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:notebook-pen"></span>Notion</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:bot"></span>ChatGPT</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:mail"></span>Gmail</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:file"></span>Notepad</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:globe"></span>Firefox</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:terminal"></span>Terminal</span>
+        </div>
+        <!-- Set 2 (duplicate) -->
+        <div class="flex items-center gap-10 px-5">
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:file-text"></span>Microsoft Word</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:mail"></span>Outlook</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:code-2"></span>VS Code</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:chrome"></span>Chrome</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:message-circle"></span>Slack</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:gamepad-2"></span>Discord</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:notebook-pen"></span>Notion</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:bot"></span>ChatGPT</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:mail"></span>Gmail</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:file"></span>Notepad</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:globe"></span>Firefox</span>
+          <span class="text-neutral-500 text-sm font-medium whitespace-nowrap flex items-center gap-2"><span class="iconify text-lg" data-icon="lucide:terminal"></span>Terminal</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PRIVACY ==================== -->
+  <section id="privacy" class="relative py-24 sm:py-32 overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0a0a0a] via-neutral-950 to-[#0a0a0a]"></div>
+    <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-lime-900/10 rounded-full blur-[120px] mix-blend-screen"></div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <!-- Left -->
+        <div class="lg:col-span-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-lime-400/20 bg-lime-400/5 text-xs text-lime-400 mb-4">
+            <span class="iconify" data-icon="lucide:shield-check"></span>
+            Privacy First
+          </div>
+          <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-6">
+            Your voice never<br><span class="text-gradient">leaves your machine</span>
+          </h2>
+          <p class="text-neutral-400 text-sm leading-relaxed mb-8">
+            VoiceInk is built with a zero-trust network model. It literally doesn't need the internet after the initial model download. No telemetry, no analytics, no accounts, no cloud — just you and your PC.
+          </p>
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-lime-400/20 bg-lime-400/5 text-xs text-lime-400">
+              <span class="iconify" data-icon="lucide:wifi-off"></span>
+              Works Offline
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-lime-400/20 bg-lime-400/5 text-xs text-lime-400">
+              <span class="iconify" data-icon="lucide:eye-off"></span>
+              No Telemetry
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Privacy Cards -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:wifi-off"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">No Internet Required</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">After model download, works completely offline. No API calls, no web requests.</p>
+          </div>
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:eye-off"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">No Telemetry</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">Zero analytics, zero tracking, zero phone-home. We don't even collect crash reports.</p>
+          </div>
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:hard-drive"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">Audio Stays Local</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">Audio is processed in-memory and discarded. Never written to disk, never uploaded.</p>
+          </div>
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:database"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">Local Storage Only</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">Transcription history stored in local SQLite. Never synced, never uploaded, fully yours.</p>
+          </div>
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:user-x"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">No Account Needed</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">No sign-up, no login, no email. Download and run. That's it.</p>
+          </div>
+          <div class="privacy-card p-5 rounded-xl border border-white/5">
+            <span class="iconify text-2xl text-lime-400 mb-3 block" data-icon="lucide:code-2"></span>
+            <h4 class="font-heading font-semibold text-sm mb-1">Open Source (MIT)</h4>
+            <p class="text-xs text-neutral-500 leading-relaxed">Every line of code is auditable. Verify our claims yourself. Fork it, modify it, share it.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODELS ==================== -->
+  <section id="models" class="relative py-24 sm:py-32">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:brain"></span>
+          Whisper Models
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          Pick your <span class="text-gradient">accuracy vs speed</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          Five model sizes for every use case. Smaller models are faster; larger models are more accurate. All run locally.
+        </p>
+      </div>
+
+      <!-- Model Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <!-- Tiny -->
+        <div class="group p-5 rounded-2xl border border-white/5 bg-neutral-800/30 card-glow transition-all duration-500 hover:border-white/10">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-neutral-500"></span>
+            <span class="font-heading font-semibold text-sm">tiny</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between"><span class="text-neutral-500">Size</span><span class="text-neutral-300">75 MB</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Speed</span><span class="text-green-400">Fastest</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Accuracy</span><span class="text-neutral-400">Basic</span></div>
+            <div class="w-full h-1 rounded-full bg-neutral-700"><div class="h-1 rounded-full bg-neutral-500" style="width:20%"></div></div>
+            <p class="text-neutral-600 text-[10px]">Quick notes</p>
+          </div>
+        </div>
+
+        <!-- Base -->
+        <div class="group p-5 rounded-2xl border border-white/5 bg-neutral-800/30 card-glow transition-all duration-500 hover:border-white/10">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            <span class="font-heading font-semibold text-sm">base</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between"><span class="text-neutral-500">Size</span><span class="text-neutral-300">145 MB</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Speed</span><span class="text-green-400">Fast</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Accuracy</span><span class="text-blue-400">Good</span></div>
+            <div class="w-full h-1 rounded-full bg-neutral-700"><div class="h-1 rounded-full bg-blue-400" style="width:40%"></div></div>
+            <p class="text-neutral-600 text-[10px]">General use</p>
+          </div>
+        </div>
+
+        <!-- Small (Recommended) -->
+        <div class="group relative p-5 rounded-2xl border border-lime-400/30 bg-neutral-800/50 card-glow transition-all duration-500 hover:border-lime-400/50">
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-lime-400 text-neutral-900 text-[10px] font-semibold">Recommended</div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-lime-400"></span>
+            <span class="font-heading font-semibold text-sm text-lime-400">small</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between"><span class="text-neutral-500">Size</span><span class="text-neutral-300">466 MB</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Speed</span><span class="text-yellow-400">Moderate</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Accuracy</span><span class="text-lime-400">Better</span></div>
+            <div class="w-full h-1 rounded-full bg-neutral-700"><div class="h-1 rounded-full bg-lime-400" style="width:60%"></div></div>
+            <p class="text-lime-400/60 text-[10px]">Best balance</p>
+          </div>
+        </div>
+
+        <!-- Medium -->
+        <div class="group p-5 rounded-2xl border border-white/5 bg-neutral-800/30 card-glow transition-all duration-500 hover:border-white/10">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            <span class="font-heading font-semibold text-sm">medium</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between"><span class="text-neutral-500">Size</span><span class="text-neutral-300">1.5 GB</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Speed</span><span class="text-orange-400">Slow</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Accuracy</span><span class="text-orange-400">High</span></div>
+            <div class="w-full h-1 rounded-full bg-neutral-700"><div class="h-1 rounded-full bg-orange-400" style="width:80%"></div></div>
+            <p class="text-neutral-600 text-[10px]">Professional use</p>
+          </div>
+        </div>
+
+        <!-- Large -->
+        <div class="group p-5 rounded-2xl border border-white/5 bg-neutral-800/30 card-glow transition-all duration-500 hover:border-white/10">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+            <span class="font-heading font-semibold text-sm">large-v3</span>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between"><span class="text-neutral-500">Size</span><span class="text-neutral-300">3 GB</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Speed</span><span class="text-red-400">Slowest</span></div>
+            <div class="flex justify-between"><span class="text-neutral-500">Accuracy</span><span class="text-red-400">Best</span></div>
+            <div class="w-full h-1 rounded-full bg-neutral-700"><div class="h-1 rounded-full bg-red-400" style="width:100%"></div></div>
+            <p class="text-neutral-600 text-[10px]">Maximum accuracy</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compute Backend Note -->
+      <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+        <div class="flex items-start gap-3 p-4 rounded-xl border border-white/5 bg-neutral-800/20">
+          <span class="iconify text-xl text-green-400 mt-0.5" data-icon="lucide:cpu"></span>
+          <div>
+            <p class="text-sm font-medium text-neutral-200">NVIDIA CUDA</p>
+            <p class="text-xs text-neutral-500">~0.3s for 10s audio • float16 • Requires CUDA toolkit</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 p-4 rounded-xl border border-white/5 bg-neutral-800/20">
+          <span class="iconify text-xl text-blue-400 mt-0.5" data-icon="lucide:monitor"></span>
+          <div>
+            <p class="text-sm font-medium text-neutral-200">CPU Fallback</p>
+            <p class="text-xs text-neutral-500">~2-5s for 10s audio • int8 • Works on any PC</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== COMPARISON ==================== -->
+  <section class="relative py-24 sm:py-32 overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0a0a0a] via-neutral-950 to-[#0a0a0a]"></div>
+
+    <div class="relative z-10 max-w-4xl mx-auto px-6">
+      <div class="text-center mb-12">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:git-compare"></span>
+          Comparison
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          VoiceInk vs <span class="text-gradient">WisprType</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          WisprType brought local voice-to-text to macOS. VoiceInk brings it to Windows — and makes it open source.
+        </p>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="rounded-2xl border border-white/10 overflow-hidden">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-white/10">
+              <th class="text-left p-4 text-neutral-500 font-medium">Feature</th>
+              <th class="text-center p-4 font-medium">
+                <span class="text-neutral-400">WisprType</span>
+                <span class="block text-[10px] text-neutral-600">macOS</span>
+              </th>
+              <th class="text-center p-4 font-medium">
+                <span class="text-lime-400">VoiceInk</span>
+                <span class="block text-[10px] text-lime-400/60">Windows</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            <tr>
+              <td class="p-4 text-neutral-400">Platform</td>
+              <td class="p-4 text-center text-neutral-500">macOS (Apple Silicon)</td>
+              <td class="p-4 text-center text-lime-400/80">Windows 10/11</td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Local Processing</td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Smart Typing</td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Custom Dictionary</td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Open Source</td>
+              <td class="p-4 text-center"><span class="iconify text-red-400 inline-block" data-icon="lucide:x"></span></td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">GPU Support</td>
+              <td class="p-4 text-center text-neutral-500">Apple Neural Engine</td>
+              <td class="p-4 text-center text-lime-400/80">NVIDIA CUDA + CPU</td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Cost</td>
+              <td class="p-4 text-center text-neutral-500">Free</td>
+              <td class="p-4 text-center text-lime-400/80">Free (MIT License)</td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Windows Support</td>
+              <td class="p-4 text-center"><span class="iconify text-red-400 inline-block" data-icon="lucide:x"></span></td>
+              <td class="p-4 text-center"><span class="iconify text-green-400 inline-block" data-icon="lucide:check"></span></td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Linux Support</td>
+              <td class="p-4 text-center"><span class="iconify text-red-400 inline-block" data-icon="lucide:x"></span></td>
+              <td class="p-4 text-center text-yellow-400 text-xs">Planned</td>
+            </tr>
+            <tr>
+              <td class="p-4 text-neutral-400">Languages</td>
+              <td class="p-4 text-center text-neutral-500">99+</td>
+              <td class="p-4 text-center text-lime-400/80">99+</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ARCHITECTURE ==================== -->
+  <section class="relative py-24 sm:py-32">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:boxes"></span>
+          Architecture
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          Built with <span class="text-gradient">modular precision</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          Clean, auditable Python architecture. Each module has one job. Easy to extend, easy to audit.
+        </p>
+      </div>
+
+      <!-- Module Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:mic"></span>
+            <span class="font-mono text-xs text-lime-400">audio_capture.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">Records 16kHz mono PCM via sounddevice. In-memory numpy array. No disk writes.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:brain"></span>
+            <span class="font-mono text-xs text-lime-400">whisper_engine.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">faster-whisper wrapper. CUDA/CPU auto-detect. Custom vocab via initial_prompt.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:wand-2"></span>
+            <span class="font-mono text-xs text-lime-400">smart_typing.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">Regex-based filler removal + punctuation. Optional LLM post-processing.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:type"></span>
+            <span class="font-mono text-xs text-lime-400">text_injector.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">Win32 SendInput or clipboard+paste. Restores original clipboard content.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:keyboard"></span>
+            <span class="font-mono text-xs text-lime-400">hotkey_manager.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">Global push-to-talk via keyboard library. Non-blocking background thread.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:book-open"></span>
+            <span class="font-mono text-xs text-lime-400">custom_dictionary.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">JSON-based vocab manager. Categories: Names, Technical, Medical, Legal, Brands.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:tray"></span>
+            <span class="font-mono text-xs text-lime-400">ui/tray.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">pystray system tray with state icons. Menu for quick toggles and settings.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-white/5 bg-neutral-800/20 hover:border-lime-400/20 transition-colors duration-300">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="iconify text-lime-400" data-icon="lucide:history"></span>
+            <span class="font-mono text-xs text-lime-400">history.py</span>
+          </div>
+          <p class="text-xs text-neutral-500 leading-relaxed">SQLite local storage. Search, copy, delete, export TXT/CSV. Never uploaded.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ROADMAP ==================== -->
+  <section id="roadmap" class="relative py-24 sm:py-32 overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-[#0a0a0a] via-neutral-950 to-[#0a0a0a]"></div>
+    <div class="absolute bottom-0 left-0 w-[600px] h-[400px] bg-lime-900/10 rounded-full blur-[120px] mix-blend-screen"></div>
+
+    <div class="relative z-10 max-w-4xl mx-auto px-6">
+      <div class="text-center mb-16">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-neutral-400 mb-4">
+          <span class="iconify text-lime-400" data-icon="lucide:map"></span>
+          Roadmap
+        </div>
+        <h2 class="font-heading text-3xl sm:text-4xl font-medium tracking-tight mb-4">
+          From prototype to <span class="text-gradient">product</span>
+        </h2>
+        <p class="text-neutral-400 text-sm max-w-xl mx-auto">
+          A phased approach to building a production-ready, distributable Windows app.
+        </p>
+      </div>
+
+      <!-- Timeline -->
+      <div class="relative">
+        <!-- Vertical line -->
+        <div class="absolute left-6 sm:left-8 top-0 bottom-0 w-px bg-gradient-to-b from-lime-400/40 via-lime-400/20 to-transparent"></div>
+
+        <div class="space-y-10">
+          <!-- Phase 1 -->
+          <div class="relative pl-16 sm:pl-20">
+            <div class="absolute left-4 sm:left-6 top-1 w-4 h-4 rounded-full bg-lime-400 border-4 border-neutral-950 shadow-[0_0_10px_rgba(163,230,53,0.4)]"></div>
+            <div class="flex items-center gap-3 mb-2">
+              <span class="px-2 py-0.5 rounded-full bg-lime-400/10 border border-lime-400/20 text-xs text-lime-400 font-medium">Phase 1</span>
+              <span class="text-xs text-neutral-600">1-2 days</span>
+            </div>
+            <h3 class="font-heading text-lg font-semibold mb-2">MVP Prototype</h3>
+            <p class="text-sm text-neutral-400 mb-3">Working proof-of-concept with core pipeline.</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">
+                <span class="iconify text-green-400 text-xs" data-icon="lucide:check"></span>Hold hotkey → record
+              </span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">
+                <span class="iconify text-green-400 text-xs" data-icon="lucide:check"></span>faster-whisper CPU
+              </span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">
+                <span class="iconify text-green-400 text-xs" data-icon="lucide:check"></span>Auto-paste
+              </span>
+            </div>
+          </div>
+
+          <!-- Phase 2 -->
+          <div class="relative pl-16 sm:pl-20">
+            <div class="absolute left-4 sm:left-6 top-1 w-4 h-4 rounded-full bg-lime-400/60 border-4 border-neutral-950"></div>
+            <div class="flex items-center gap-3 mb-2">
+              <span class="px-2 py-0.5 rounded-full bg-lime-400/10 border border-lime-400/20 text-xs text-lime-400 font-medium">Phase 2</span>
+              <span class="text-xs text-neutral-600">1-2 weeks</span>
+            </div>
+            <h3 class="font-heading text-lg font-semibold mb-2">Daily Driver</h3>
+            <p class="text-sm text-neutral-400 mb-3">Polished enough for daily personal use.</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">System tray</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Settings JSON</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Smart Typing</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Custom dictionary</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Model selection</span>
+            </div>
+          </div>
+
+          <!-- Phase 3 -->
+          <div class="relative pl-16 sm:pl-20">
+            <div class="absolute left-4 sm:left-6 top-1 w-4 h-4 rounded-full bg-lime-400/40 border-4 border-neutral-950"></div>
+            <div class="flex items-center gap-3 mb-2">
+              <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-400 font-medium">Phase 3</span>
+              <span class="text-xs text-neutral-600">1-2 weeks</span>
+            </div>
+            <h3 class="font-heading text-lg font-semibold mb-2">Full GUI App</h3>
+            <p class="text-sm text-neutral-400 mb-3">Complete graphical interface for all settings.</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">PyQt6 settings</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">History window</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Dictionary editor</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Audio visualizer</span>
+            </div>
+          </div>
+
+          <!-- Phase 4 -->
+          <div class="relative pl-16 sm:pl-20">
+            <div class="absolute left-4 sm:left-6 top-1 w-4 h-4 rounded-full bg-neutral-600 border-4 border-neutral-950"></div>
+            <div class="flex items-center gap-3 mb-2">
+              <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-neutral-400 font-medium">Phase 4</span>
+              <span class="text-xs text-neutral-600">1 week</span>
+            </div>
+            <h3 class="font-heading text-lg font-semibold mb-2">Distribution</h3>
+            <p class="text-sm text-neutral-400 mb-3">Packaged installer for non-technical users.</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">PyInstaller .exe</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Inno Setup installer</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Auto-updater</span>
+              <span class="flex items-center gap-1.5 px-2 py-1 rounded-md bg-neutral-800/50 text-[11px] text-neutral-400">Startup entry</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Future Roadmap -->
+      <div class="mt-20 p-6 rounded-2xl border border-white/5 bg-neutral-800/20">
+        <h3 class="font-heading text-lg font-semibold mb-4 flex items-center gap-2">
+          <span class="iconify text-lime-400" data-icon="lucide:rocket"></span>
+          Future Roadmap
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            AMD GPU support via DirectML
+          </div>
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            macOS port
+          </div>
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            Real-time streaming transcription
+          </div>
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            Voice commands ("new paragraph")
+          </div>
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            Per-app tone adaptation
+          </div>
+          <div class="flex items-center gap-2 text-sm text-neutral-400">
+            <span class="iconify text-lime-400/50 text-xs" data-icon="lucide:chevron-right"></span>
+            Plugin system for post-processors
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DOWNLOAD / CTA ==================== -->
+  <section id="download" class="relative py-24 sm:py-32 overflow-hidden">
+    <div class="absolute inset-0 tron-grid opacity-20"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-lime-900/20 rounded-full blur-[120px] mix-blend-screen"></div>
+
+    <div class="relative z-10 max-w-3xl mx-auto px-6 text-center">
+      <div class="float inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-lime-400/10 border border-lime-400/20 mb-8">
+        <span class="iconify text-4xl text-lime-400" data-icon="lucide:mic"></span>
+      </div>
+
+      <h2 class="font-heading text-3xl sm:text-5xl font-medium tracking-tighter mb-6">
+        Ready to type with <span class="shimmer-text">your voice</span>?
+      </h2>
+      <p class="text-neutral-400 text-base max-w-lg mx-auto mb-10 leading-relaxed">
+        Download VoiceInk, pick your Whisper model, and start talking. No account needed. No internet required after setup. Just your voice, your machine, your text.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+        <a href="#" class="group inline-flex items-center gap-3 px-8 py-4 bg-neutral-100 text-neutral-900 rounded-xl text-sm font-medium hover:shadow-[0_0_30px_rgba(255,255,255,0.25)] transition-all duration-300">
+          <span class="iconify text-xl" data-icon="lucide:download"></span>
+          Download VoiceInk v1.0.0
+          <span class="iconify text-sm group-hover:translate-x-1 transition-transform" data-icon="lucide:arrow-right"></span>
+        </a>
+        <a href="#" class="inline-flex items-center gap-2 px-6 py-4 border border-white/10 rounded-xl text-sm font-medium text-neutral-300 hover:border-lime-400/30 hover:text-lime-400 transition-all duration-300">
+          <span class="iconify text-lg" data-icon="lucide:github"></span>
+          View Source
+        </a>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-neutral-600">
+        <span class="flex items-center gap-1.5">
+          <span class="iconify text-lime-400/40" data-icon="lucide:monitor"></span>
+          Windows 10/11
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="iconify text-lime-400/40" data-icon="lucide:cpu"></span>
+          NVIDIA CUDA + CPU
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="iconify text-lime-400/40" data-icon="lucide:scale"></span>
+          MIT License
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="iconify text-lime-400/40" data-icon="lucide:hard-drive"></span>
+          ~470 MB (small model)
+        </span>
+      </div>
+
+      <!-- Quick Install -->
+      <div class="mt-10 p-1 rounded-xl bg-gradient-to-br from-lime-400/10 to-transparent max-w-md mx-auto">
+        <div class="rounded-[10px] bg-neutral-900/90 p-4">
+          <p class="text-[10px] text-neutral-600 mb-2 text-left font-mono">Or build from source:</p>
+          <code class="text-sm text-lime-400/80 font-mono text-left block">
+            <span class="text-neutral-500">$</span> git clone https://github.com/voiceink/voiceink<br>
+            <span class="text-neutral-500">$</span> cd voiceink && pip install -r requirements.txt<br>
+            <span class="text-neutral-500">$</span> python main.py
+          </code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-white/5 py-12">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+        <!-- Brand -->
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-7 h-7 rounded-lg bg-lime-400/10 flex items-center justify-center border border-lime-400/20">
+              <span class="iconify text-lime-400 text-sm" data-icon="lucide:mic"></span>
+            </div>
+            <span class="font-heading font-semibold tracking-tight">VoiceInk</span>
+          </div>
+          <p class="text-sm text-neutral-500 max-w-sm leading-relaxed mb-4">
+            Fully local, privacy-first voice-to-text for Windows. Inspired by WisprType. Built with ❤ and Whisper.
+          </p>
+          <div class="flex items-center gap-3">
+            <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-neutral-500 hover:text-lime-400 hover:bg-lime-400/10 transition-all duration-300">
+              <span class="iconify text-sm" data-icon="lucide:github"></span>
+            </a>
+            <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-neutral-500 hover:text-lime-400 hover:bg-lime-400/10 transition-all duration-300">
+              <span class="iconify text-sm" data-icon="lucide:twitter"></span>
+            </a>
+            <a href="#" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-neutral-500 hover:text-lime-400 hover:bg-lime-400/10 transition-all duration-300">
+              <span class="iconify text-sm" data-icon="lucide:message-circle"></span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Links -->
+        <div>
+          <h4 class="text-xs font-medium text-neutral-400 uppercase tracking-wider mb-4">Product</h4>
+          <ul class="space-y-2 text-sm text-neutral-500">
+            <li><a href="#how-it-works" class="hover:text-lime-400 transition-colors duration-150">How It Works</a></li>
+            <li><a href="#features" class="hover:text-lime-400 transition-colors duration-150">Features</a></li>
+            <li><a href="#models" class="hover:text-lime-400 transition-colors duration-150">Models</a></li>
+            <li><a href="#download" class="hover:text-lime-400 transition-colors duration-150">Download</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-medium text-neutral-400 uppercase tracking-wider mb-4">Legal</h4>
+          <ul class="space-y-2 text-sm text-neutral-500">
+            <li><a href="#" class="hover:text-lime-400 transition-colors duration-150">MIT License</a></li>
+            <li><a href="#privacy" class="hover:text-lime-400 transition-colors duration-150">Privacy</a></li>
+            <li><a href="#" class="hover:text-lime-400 transition-colors duration-150">Security</a></li>
+            <li><a href="#roadmap" class="hover:text-lime-400 transition-colors duration-150">Roadmap</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-xs text-neutral-600">© 2025 VoiceInk. Open source under MIT License.</p>
+        <p class="text-xs text-neutral-700">Built with faster-whisper • Python 3.10+ • Win32 API</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script>
+    // Generate waveform bars in hero
+    const waveform = document.getElementById('waveform');
+    for (let i = 0; i < 24; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'wave-bar w-[3px] rounded-full bg-lime-400/70';
+      bar.style.animationDelay = `${i * 80}ms`;
+      bar.style.height = '8px';
+      waveform.appendChild(bar);
+    }
+
+    // Intersection Observer for fade-in animations
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('animate-fade-in-up');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('section > div > .text-center, section .grid > div, section .relative.pl-16').forEach(el => {
+      el.style.opacity = '0';
+      observer.observe(el);
+    });
+
+    // Smooth scroll for nav links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Navbar background on scroll
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        nav.classList.add('border-b', 'border-white/5');
+        nav.style.background = 'rgba(10,10,10,0.95)';
+      } else {
+        nav.style.background = '';
+      }
+    });
+
+    // Interactive model selector
+    document.querySelectorAll('#models .group').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#models .group').forEach(c => {
+          c.classList.remove('border-lime-400/30', 'bg-neutral-800/50');
+          c.classList.add('border-white/5', 'bg-neutral-800/30');
+        });
+        card.classList.remove('border-white/5', 'bg-neutral-800/30');
+        card.classList.add('border-lime-400/30', 'bg-neutral-800/50');
+      });
+    });
+
+    // Toast notification system (for download button)
+    function showToast(message) {
+      const existing = document.querySelector('.toast-notification');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-notification fixed bottom-6 right-6 z-[9999] px-5 py-3 rounded-xl bg-neutral-800 border border-lime-400/20 text-sm text-neutral-200 shadow-2xl flex items-center gap-3';
+      toast.style.animation = 'fadeInUp 0.4s cubic-bezier(0.16,1,0.3,1) forwards';
+      toast.innerHTML = `
+        <span class="iconify text-lime-400" data-icon="lucide:info"></span>
+        ${message}
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Download button behavior
+    document.querySelectorAll('a[href="#download"]').forEach(link => {
+      if (link.textContent.includes('Download')) {
+        // Keep default behavior
+      }
+    });
+
+    const downloadBtns = document.querySelectorAll('a');
+    downloadBtns.forEach(btn => {
+      if (btn.textContent.includes('Download VoiceInk v1.0.0')) {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          showToast('VoiceInk v1.0.0 download starting... (This is a demo page)');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
